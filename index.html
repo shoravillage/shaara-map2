@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>خريطة قرية الشعراء التفاعلية - دمياط</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1a6b3c;
+  --green-light: #27a85e;
+  --gold: #c8973a;
+  --gold-light: #f0c060;
+  --dark: #0d1f15;
+  --card-bg: rgba(255,255,255,0.97);
+  --shadow: 0 8px 32px rgba(0,0,0,0.18);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Cairo', sans-serif;
+  background: #0d1f15;
+  color: #222;
+  height: 100dvh;
+  overflow: hidden;
+  direction: rtl;
+}
+
+/* ═══ HEADER ═══ */
+#header {
+  position: fixed;
+  top: 0; right: 0; left: 0;
+  z-index: 1000;
+  background: linear-gradient(135deg, #0d2b1a 0%, #1a6b3c 60%, #0d2b1a 100%);
+  border-bottom: 3px solid var(--gold);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+
+.header-logo {
+  width: 46px; height: 46px;
+  background: var(--gold);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(200,151,58,0.4);
+}
+
+.header-text h1 {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+
+.header-text p {
+  font-size: 11px;
+  color: var(--gold-light);
+  font-family: 'Tajawal', sans-serif;
+}
+
+.header-badge {
+  margin-right: auto;
+  background: var(--gold);
+  color: var(--dark);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ═══ MAP ═══ */
+#map {
+  position: fixed;
+  top: 67px; bottom: 110px;
+  right: 0; left: 0;
+  z-index: 1;
+}
+
+/* ═══ FILTER TABS ═══ */
+#filters {
+  position: fixed;
+  bottom: 60px; right: 0; left: 0;
+  z-index: 1000;
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: rgba(13,27,21,0.95);
+  border-top: 2px solid var(--gold);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#filters::-webkit-scrollbar { display: none; }
+
+.filter-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: rgba(255,255,255,0.08);
+  color: #ccc;
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s;
+  flex-shrink: 0;
+}
+.filter-btn .icon { font-size: 18px; }
+.filter-btn.active {
+  border-color: var(--gold);
+  background: rgba(200,151,58,0.18);
+  color: var(--gold-light);
+}
+.filter-btn:hover { background: rgba(255,255,255,0.14); }
+
+/* ═══ STATS BAR ═══ */
+#stats-bar {
+  position: fixed;
+  bottom: 0; right: 0; left: 0;
+  height: 56px;
+  z-index: 1000;
+  background: linear-gradient(90deg, #0d2b1a, #1a6b3c, #0d2b1a);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px;
+  border-top: 1px solid rgba(200,151,58,0.3);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.stat-num {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--gold-light);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 9px;
+  color: rgba(255,255,255,0.6);
+  font-family: 'Tajawal', sans-serif;
+}
+.stat-divider {
+  width: 1px; height: 28px;
+  background: rgba(200,151,58,0.25);
+}
+
+/* ═══ POPUP CARD ═══ */
+.leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: var(--shadow) !important;
+  border: 2px solid var(--gold) !important;
+  max-width: 290px;
+  font-family: 'Cairo', sans-serif !important;
+}
+.leaflet-popup-content { margin: 0 !important; width: 100% !important; }
+.leaflet-popup-tip { background: var(--gold) !important; }
+
+.popup-header {
+  padding: 12px 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+}
+.popup-icon-wrap {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.popup-title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.popup-cat { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+
+.popup-body {
+  background: #fff;
+  padding: 12px 14px;
+  direction: rtl;
+}
+.popup-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: #333;
+}
+.popup-row .lbl {
+  color: var(--green);
+  font-weight: 700;
+  flex-shrink: 0;
+  min-width: 52px;
+}
+.popup-row .val { color: #444; line-height: 1.4; }
+.popup-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.tag-done { background: #e6f9ee; color: #1a6b3c; }
+.tag-active { background: #fff8e1; color: #b8860b; }
+.tag-planned { background: #e8f0fe; color: #1a56db; }
+
+/* ═══ CUSTOM MARKERS ═══ */
+.custom-marker {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  font-size: 16px;
+  transition: transform 0.15s;
+  cursor: pointer;
+}
+.custom-marker:hover { transform: scale(1.15); }
+
+/* ═══ ZOOM CONTROLS ═══ */
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: var(--shadow) !important;
+}
+.leaflet-control-zoom a {
+  background: var(--green) !important;
+  color: #fff !important;
+  border: none !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+.leaflet-control-zoom a:hover { background: var(--green-light) !important; }
+
+/* ═══ LEGEND ═══ */
+#legend {
+  position: fixed;
+  top: 75px;
+  left: 10px;
+  z-index: 999;
+  background: rgba(13,31,21,0.92);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fff;
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+}
+#legend .leg-title {
+  font-weight: 700;
+  color: var(--gold-light);
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.leg-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  font-family: 'Tajawal', sans-serif;
+}
+.leg-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.4);
+  flex-shrink: 0;
+}
+
+/* ═══ LOADING ═══ */
+#loading {
+  position: fixed;
+  inset: 0;
+  background: var(--dark);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  gap: 16px;
+  transition: opacity 0.5s;
+}
+#loading .load-icon { font-size: 52px; animation: spin 1.5s linear infinite; }
+#loading h2 { color: var(--gold-light); font-size: 20px; font-weight: 900; }
+#loading p { color: rgba(255,255,255,0.5); font-size: 13px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══ PULSE ANIMATION for markers ═══ */
+@keyframes pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(200,151,58,0.6); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(200,151,58,0); }
+  100% { transform: scale(1); }
+}
+.pulse-marker { animation: pulse 2s infinite; }
+
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="load-icon">🗺️</div>
+  <h2>خريطة الشعراء التفاعلية</h2>
+  <p>جارٍ تحميل البيانات...</p>
+</div>
+
+<!-- Header -->
+<div id="header">
+  <div class="header-logo">🏘️</div>
+  <div class="header-text">
+    <h1>خريطة قرية الشعراء التفاعلية</h1>
+    <p>الوحدة المحلية بالشعراء — مركز ومدينة دمياط — محافظة دمياط</p>
+  </div>
+  <div class="header-badge">🏆 جائزة التميز 2026</div>
+</div>
+
+<!-- Map -->
+<div id="map"></div>
+
+<!-- Legend -->
+<div id="legend">
+  <div class="leg-title">دليل الطبقات</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#1a6b3c"></div> مرافق خدمية</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#1565c0"></div> مشاريع مياه وصرف</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#00838f"></div> صرف صحى جديد</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#c8973a"></div> أراضٍ مقترحة</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#7b1fa2"></div> مبادرات خضراء</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#ad1457"></div> قريتنا ملونة</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#4527a0"></div> مواقف وبنزين</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#e65100"></div> معارض موبيليا</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#c62828"></div> نشاط تجاري</div>
+</div>
+
+<!-- Filter Tabs -->
+<div id="filters">
+  <button class="filter-btn active" onclick="filterLayer('all')" id="btn-all">
+    <span class="icon">🗺️</span> الكل
+  </button>
+  <button class="filter-btn" onclick="filterLayer('services')" id="btn-services">
+    <span class="icon">🏥</span> مرافق
+  </button>
+  <button class="filter-btn" onclick="filterLayer('water')" id="btn-water">
+    <span class="icon">💧</span> مياه وصرف
+  </button>
+  <button class="filter-btn" onclick="filterLayer('land')" id="btn-land">
+    <span class="icon">🏗️</span> أراضٍ مقترحة
+  </button>
+  <button class="filter-btn" onclick="filterLayer('green')" id="btn-green">
+    <span class="icon">🌳</span> مبادرات خضراء
+  </button>
+  <button class="filter-btn" onclick="filterLayer('commerce')" id="btn-commerce">
+    <span class="icon">🏪</span> تجاري
+  </button>
+  <button class="filter-btn" onclick="filterLayer('sewerageNew')" id="btn-sewerageNew">
+    <span class="icon">🔩</span> صرف جديد
+  </button>
+  <button class="filter-btn" onclick="filterLayer('coloredVillage')" id="btn-coloredVillage">
+    <span class="icon">🎨</span> قريتنا ملونة
+  </button>
+  <button class="filter-btn" onclick="filterLayer('parking')" id="btn-parking">
+    <span class="icon">🅿️</span> مواقف وبنزين
+  </button>
+  <button class="filter-btn" onclick="filterLayer('furniture')" id="btn-furniture">
+    <span class="icon">🛋️</span> معارض موبيليا
+  </button>
+</div>
+
+<!-- Stats Bar -->
+<div id="stats-bar">
+  <div class="stat-item">
+    <span class="stat-num">49K+</span>
+    <span class="stat-label">مواطن</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">13</span>
+    <span class="stat-label">مشروع مياه</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">527</span>
+    <span class="stat-label">شجرة مزروعة</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">42+</span>
+    <span class="stat-label">معرض موبيليا</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">7</span>
+    <span class="stat-label">مبادرة ملونة</span>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+//   DATA — مستخرجة من الوثائق الرسمية
+// ══════════════════════════════════
+
+const CENTER = [31.392, 31.787];
+
+// ── طبقة 1: المرافق والخدمات ──
+const servicesData = [
+  { name: "مدرسة سعد الأمير (الابتدائية)", lat: 31.3960, lng: 31.7890, icon: "🏫", cat: "تعليم", info: "مدرسة حكومية ابتدائية", street: "ش الوحدة المحلية القديم", status: "done" },
+  { name: "مدرسة بنت الأسد (الابتدائية)", lat: 31.3945, lng: 31.7875, icon: "🏫", cat: "تعليم", info: "مدرسة حكومية ابتدائية", street: "ش الوحدة المحلية القديم", status: "done" },
+  { name: "مدرسة الشعراء الابتدائية — الشيخ خضر", lat: 31.3970, lng: 31.7920, icon: "🏫", cat: "تعليم", info: "ش القوس — ش الشيخ خضر الترعة الشرقوية", street: "ش القوس", status: "done" },
+  { name: "مدرسة الشعراء الابتدائية بنات", lat: 31.3930, lng: 31.7850, icon: "🏫", cat: "تعليم", info: "قرة المرور بوقت الكهرباء بمجمع المدارس", street: "ش شركة الكهرباء", status: "done" },
+  { name: "مدرسة أحمد عوضين (الإعدادية)", lat: 31.3915, lng: 31.7835, icon: "🏫", cat: "تعليم", info: "مدرسة إعدادية حكومية", street: "الوحدة الصحية", status: "done" },
+  { name: "مدرسة الشعراء الإعدادية بنات", lat: 31.3955, lng: 31.7868, icon: "🏫", cat: "تعليم", info: "مدرسة إعدادية بنات", street: "ش الشيخ خضر", status: "done" },
+  { name: "مدرسة الشعراء الثانوية المشتركة", lat: 31.3980, lng: 31.7895, icon: "🏫", cat: "تعليم", info: "ثانوية مشتركة", street: "ش القوس", status: "done" },
+  { name: "معهد النور الأزهري", lat: 31.3968, lng: 31.7905, icon: "🕌", cat: "تعليم أزهري", info: "معهد ابتدائي وإعدادي وثانوي", street: "ش الشيخ خضر — إسنا", status: "done" },
+  { name: "مدرسة الشعراء الصعيدى الابتدائية", lat: 31.3905, lng: 31.7820, icon: "🏫", cat: "تعليم", info: "طريق الترعة الشرقاوية — عزبة الصعيدى", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "مدرسة زينب هلم الابتدائية", lat: 31.3912, lng: 31.7842, icon: "🏫", cat: "تعليم", info: "عزبة زينب هلم — ابتدائي بنات", street: "عزبة زينب هلم", status: "done" },
+  { name: "الوحدة المحلية بالشعراء", lat: 31.3940, lng: 31.7860, icon: "🏛️", cat: "إدارة حكومية", info: "مساحة 123م² — طول 18م × عرض 7.5م\nالحد البحري: طريق دمياط المنصورة\nالحد القبلي: شارع 3م ومساكن الشعراء\nالحد الشرقي: منزل أحمد سليمان عبيد\nالحد الغربي: شارع ومستشفى سعد\nتاريخ الإنشاء: 2014", street: "طريق دمياط المنصورة", status: "done" },
+  { name: "مستشفى / مستوصف سعد", lat: 31.3938, lng: 31.7848, icon: "🏥", cat: "صحة", info: "مستشفى خاص بالقرية", street: "ش الغربي للوحدة المحلية", status: "done" },
+  { name: "الوحدة الصحية بالشعراء", lat: 31.3920, lng: 31.7830, icon: "🏥", cat: "صحة حكومية", info: "وحدة صحية حكومية — تم توصيل الصرف الصحي 2021", street: "امتداد من الوحدة الصحية", status: "done" },
+  { name: "النادي الرياضي بالشعراء", lat: 31.3975, lng: 31.7910, icon: "⚽", cat: "رياضة", info: "نادٍ رياضي", street: "ش القوس", status: "done" },
+  { name: "مركز شباب الشعراء", lat: 31.3990, lng: 31.7930, icon: "🏋️", cat: "شباب", info: "تم توصيل الصرف الصحي 2021 — المقاول: محمود الغزنوى", street: "ش التوسعى", status: "done" },
+  { name: "حضانة مجمع الشعراء (الابتدائية)", lat: 31.3948, lng: 31.7870, icon: "👶", cat: "تعليم مبكر", info: "في مدرسة الشعراء الابتدائية", street: "ش الوحدة", status: "done" },
+  { name: "حضانة تنمية المجتمع", lat: 31.3925, lng: 31.7840, icon: "👶", cat: "تنمية اجتماعية", info: "حضانة تنمية المجتمع", street: "امتداد الوحدة الصحية", status: "done" },
+  { name: "مكتب البريد", lat: 31.3942, lng: 31.7862, icon: "📮", cat: "خدمة عامة", info: "مكتب بريد القوس", street: "ش القوس", status: "done" },
+  { name: "محطة الصرف الصحى", lat: 31.3960, lng: 31.7840, icon: "🚰", cat: "بنية تحتية", info: "محطة الصرف الصحي للقرية", street: "ش الوحدة", status: "done" },
+  { name: "مكتب الشئون الاجتماعية", lat: 31.3935, lng: 31.7855, icon: "👥", cat: "خدمة اجتماعية", info: "مكتب الشئون الاجتماعية بالشعراء", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "مكتب الزراعة", lat: 31.3932, lng: 31.7858, icon: "🌾", cat: "زراعة", info: "مكتب الزراعة بالقرية", street: "القوس", status: "done" },
+  { name: "هيئة الصرف الصحى (فرع)", lat: 31.3928, lng: 31.7852, icon: "🏢", cat: "هيئة حكومية", info: "هيئة الصرف الصحى — فرع الشعراء", street: "الترعة الشرقاوية", status: "done" },
+  { name: "شركة كهرباء كفر شمال", lat: 31.3965, lng: 31.7900, icon: "⚡", cat: "كهرباء", info: "شركة الكهرباء — خدمات الكهرباء للقرية", street: "ش شركة الكهرباء", status: "done" },
+  { name: "مكتب التموين", lat: 31.3930, lng: 31.7845, icon: "🏪", cat: "تموين", info: "مكتب التموين بالشعراء", street: "الترعاوية الشرقاوية", status: "done" },
+];
+
+// ── طبقة 2: مشاريع المياه والصرف ──
+const waterData = [
+  { name: "إحلال خط مياه ماكينة الجواهرة — عزبة الصعيدى", lat: 31.3895, lng: 31.7810, icon: "💧", cat: "مياه شرب", info: "المقاول: مكتب الجزيرة\nاستلام: 8/9/2019 — انتهاء: 11/7/2019\nشركة مياه الشرب والصرف الصحى بدمياط", street: "عزبة الصعيدى", status: "done" },
+  { name: "إحلال خط المياه المغذى لعزبة الصعيدى بالشعراء", lat: 31.3900, lng: 31.7815, icon: "💧", cat: "مياه شرب", info: "المقاول: مكتب الجزيرة للهندسة والمقاولات\nاستلام: 8/9/2019 — انتهاء: 11/7/2019", street: "الشعراء", status: "done" },
+  { name: "حلال فرعات صرف صحى — ش حمدى الصديق", lat: 31.3910, lng: 31.7825, icon: "🔧", cat: "صرف صحى", info: "المقاول: محمد الغزنوى\nاستلام: 23/12/2019 — انتهاء: 1/6/2020\nبكفر العرب وبجوار شركة الكهرباء والشعراء وش المجزر الآلى بالزعاترة وقرية البصارطة", street: "ش حمدى الصديق", status: "done" },
+  { name: "إحلال خطوط مياه الشعراء — ربط بالقطر 500مم", lat: 31.3935, lng: 31.7862, icon: "🔧", cat: "مياه شرب", info: "المقاول: إسماعيل روبى\nاستلام: 1/1/2020 — انتهاء: 28/2/2020\nخطوط مياه الشعراء مع الربط بالخط القطر 500مم المغذى لرافع دمياط", street: "الشعراء", status: "done" },
+  { name: "إحلال شبكات مياه — قناة العنانية حتى مدرسة الشيخ خضر", lat: 31.3970, lng: 31.7915, icon: "💧", cat: "مياه شرب", info: "المقاول: لانجو للهندسة والمقاولات\nاستلام: 1/5/2021 — انتهاء: 4/2/2021\nخط مياه الأسبستوس أسفل قناة العنانية حتى مدرسة الشيخ خضر بالشعراء وشارع الكحال", street: "قناة العنانية", status: "done" },
+  { name: "توصيل الصرف الصحى — مبنى مركز شباب الشعراء", lat: 31.3992, lng: 31.7932, icon: "🔧", cat: "صرف صحى", info: "المقاول: محمود الغزنوى\nاستلام: 2/8/2021 — انتهاء: 16/8/2021", street: "مركز الشباب", status: "done" },
+  { name: "إحلال وتجديد صرف — شارع خشبة بالشعراء", lat: 31.3945, lng: 31.7880, icon: "🔧", cat: "صرف صحى", info: "المقاول: محمد الغزنوى للمقاولات\nاستلام: 9/8/2021 — انتهاء: 16/8/2021", street: "ش خشبة", status: "done" },
+  { name: "إحلال وتجديد صرف صحى بقرية الشعراء", lat: 31.3918, lng: 31.7838, icon: "🔧", cat: "صرف صحى", info: "المقاول: محمود إبراهيم الغزنوى\nاستلام: 5/10/2020 — انتهاء: 20/10/2020", street: "الشعراء", status: "done" },
+  { name: "حلال وتجديد — غيط أبوسنة بالشعراء صرف صحى", lat: 31.3903, lng: 31.7808, icon: "🔧", cat: "صرف صحى", info: "المقاول: رضا حسين للمقاولات العامة\nاستلام: 14/11/2020 — انتهاء: 24/11/2020\nمنطقة غيط أبوسنة", street: "غيط أبوسنة", status: "done" },
+];
+
+// ── مشاريع الصرف الصحى الجديدة (من وثيقة شركة مياه الشرب والصرف الصحى بدمياط) ──
+const sewerageNewData = [
+  { name: "توصيل الصرف الصحى — مبنى مركز شباب الشعراء (2021)", lat: 31.3993, lng: 31.7934, icon: "🔩", cat: "صرف صحى — مشروع جديد", info: "المقاول: محمود الغزنوى\nاستلام الموقع: 2/8/2021\nالنهو الرسمى: 16/8/2021\nشركة مياه الشرب والصرف الصحى بدمياط", street: "مركز شباب الشعراء", status: "done" },
+  { name: "إحلال وتجديد صرف صحى — شارع خشبة بالشعراء", lat: 31.3946, lng: 31.7882, icon: "🔩", cat: "صرف صحى — مشروع جديد", info: "المقاول: محمد الغزنوى للمقاولات\nاستلام الموقع: 9/8/2021\nالنهو الرسمى: 16/8/2021\nشركة مياه الشرب والصرف الصحى بدمياط", street: "شارع خشبة بالشعراء", status: "done" },
+  { name: "إحلال وتجديد صرف صحى بقرية الشعراء", lat: 31.3916, lng: 31.7836, icon: "🔩", cat: "صرف صحى — مشروع جديد", info: "المقاول: محمود إبراهيم الغزنوى\nاستلام الموقع: 5/10/2020\nالنهو الرسمى: 20/10/2020\nشركة مياه الشرب والصرف الصحى بدمياط", street: "قرية الشعراء", status: "done" },
+  { name: "حلال وتجديد — غيط أبوسنة صرف صحى", lat: 31.3901, lng: 31.7806, icon: "🔩", cat: "صرف صحى — مشروع جديد", info: "المقاول: رضا حسين للمقاولات العامة\nاستلام الموقع: 14/11/2020\nالنهو الرسمى: 24/11/2020\nمنطقة غيط أبوسنة — شركة مياه الشرب والصرف الصحى بدمياط", street: "غيط أبوسنة بالشعراء", status: "done" },
+];
+
+// ── طبقة 3: الأراضي الفضاء المقترحة ──
+const landData = [
+  { name: "مجمع خدمات حكومى (مقترح)", lat: 31.4030, lng: 31.7906, icon: "🏗️", cat: "أرض فضاء مقترحة", info: "المساحة: 1290 م²\nولاية الأرض: هيئة الأبنية التعليمية\nالوضع: داخل الحيز\nخط العرض: 31.790605\nخط الطول: 31.402972\nالمشروع المقترح: مجمع خدمات حكومى", street: "داخل الحيز", status: "planned" },
+  { name: "مجمع خدمات زراعى (مقترح)", lat: 31.3984, lng: 31.7805, icon: "🌾", cat: "أرض فضاء مقترحة", info: "المساحة: 1528 م²\nولاية الأرض: وزارة الرى\nالوضع: داخل الحيز\nخط العرض: 31.785432\nخط الطول: 31.398438\nالمشروع المقترح: مجمع خدمات زراعى", street: "داخل الحيز", status: "planned" },
+  { name: "وحدة صحية جديدة (مقترح)", lat: 31.4019, lng: 31.7875, icon: "🏥", cat: "أرض فضاء مقترحة", info: "المساحة: 1950 م²\nولاية الأرض: الأوقاف\nالوضع: داخل الحيز\nخط العرض: 31.787528\nخط الطول: 31.401984\nالمشروع المقترح: إنشاء وحدة صحية جديدة", street: "داخل الحيز", status: "planned" },
+  { name: "نقطة إسعاف ونقطة إطفاء (مقترح)", lat: 31.4006, lng: 31.7831, icon: "🚑", cat: "أرض فضاء مقترحة", info: "المساحة: 1527 م²\nولاية الأرض: وزارة الرى\nالوضع: داخل الحيز\nخط العرض: 31.783079\nخط الطول: 31.405632\nالمشروع المقترح: نقطة إسعاف ونقطة إطفاء", street: "داخل الحيز", status: "planned" },
+  { name: "ملعب ومبنى إدارى جديد (مقترح)", lat: 31.3972, lng: 31.7923, icon: "⚽", cat: "أرض فضاء مقترحة", info: "المساحة: 2200 م²\nولاية الأرض: مركز الشباب\nالوضع: داخل الحيز\nخط العرض: 31.792259\nخط الطول: 31.397435\nالمشروع المقترح: إنشاء ملعب ومبنى إدارى جديد", street: "داخل الحيز", status: "planned" },
+];
+
+// ── طبقة 4: المبادرات الخضراء (زراعة أشجار) ──
+const greenData = [
+  { name: "الوحدة الصحية — 70 شجرة", lat: 31.3920, lng: 31.7828, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: كازورينا — ليمون\nالعدد: 70 شجرة\nضمن مبادرة زراعة 100 مليون شجرة\nمسئول البناء والتنمية: دينا عرابى\nرئيس الوحدة: أحمد سمير نور الدين", street: "الوحدة الصحية", status: "done" },
+  { name: "مدرسة الثانوية المشتركة — 10 أشجار", lat: 31.3979, lng: 31.7893, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون\nالعدد: 10 أشجار", street: "مدرسة الثانوية المشتركة", status: "done" },
+  { name: "مدرسة الشعراء الابتدائية بنين — 50 شجرة", lat: 31.3962, lng: 31.7888, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: كازورينا — ليمون\nالعدد: 50 شجرة", street: "مدرسة الابتدائية بنين", status: "done" },
+  { name: "منطقة عزبة الصعيدى — 50 شجرة", lat: 31.3898, lng: 31.7812, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — كازورينا — يوسفى — رمان — نبق — جوافة\nالعدد: 50 شجرة", street: "عزبة الصعيدى", status: "done" },
+  { name: "منطقة اللبان — 50 شجرة", lat: 31.3950, lng: 31.7800, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — كازورينا — يوسفى — رمان — نبق — جوافة\nالعدد: 50 شجرة", street: "منطقة اللبان", status: "done" },
+  { name: "القوس — 20 شجرة", lat: 31.3955, lng: 31.7875, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — كازورينا — يوسفى — رمان — نبق — جوافة\nالعدد: 20 شجرة", street: "القوس", status: "done" },
+  { name: "غيط حجى — 50 شجرة", lat: 31.3905, lng: 31.7820, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون\nالعدد: 50 شجرة", street: "غيط حجى", status: "done" },
+  { name: "مسجد المعز بأرض شوشة — 5 أشجار", lat: 31.3933, lng: 31.7857, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — أكاسيا\nالعدد: 5 أشجار", street: "مسجد المعز", status: "done" },
+  { name: "الوحدة الصحية — 80 شجرة (أكاسيا)", lat: 31.3921, lng: 31.7831, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — كافور — أكاسيا\nالعدد: 80 شجرة", street: "الوحدة الصحية", status: "done" },
+  { name: "مدرسة الشعراء الإعدادية بنات — 20 شجرة", lat: 31.3953, lng: 31.7866, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: أكاسيا — ليمون — يوسفى\nالعدد: 20 شجرة", street: "مدرسة الإعدادية بنات", status: "done" },
+  { name: "مدرسة الشهيد أحمد عوضين — 30 شجرة", lat: 31.3914, lng: 31.7833, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: أكاسيا — ليمون — يوسفى\nالعدد: 30 شجرة", street: "مدرسة أحمد عوضين", status: "done" },
+  { name: "شركة كهرباء الشعراء — 10 أشجار", lat: 31.3963, lng: 31.7898, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — جوافة — رومان\nالعدد: 10 أشجار", street: "شركة الكهرباء", status: "done" },
+  { name: "الكحال — 7 أشجار", lat: 31.3940, lng: 31.7870, icon: "🌳", cat: "مبادرة 100 مليون شجرة", info: "الصنف: ليمون — زيتون — يوسفى — جوافة\nالعدد: 7 أشجار", street: "الكحال", status: "done" },
+];
+
+// ── طبقة 5: النشاط التجاري (عينة مختارة) ──
+const commerceData = [
+  { name: "حرب للحلويات", lat: 31.3942, lng: 31.7863, icon: "🍰", cat: "محلات تجارية — الترعة الشرقاوية", info: "صاحب المحل: سارة سمير عبده حرب\nنوع النشاط: حرب للحلويات\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "كافيه الحلبى", lat: 31.3944, lng: 31.7866, icon: "☕", cat: "محلات تجارية", info: "صاحب المحل: عماد عبده مصطفى الحلبى\nنوع النشاط: كافيه\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "صيدلية دا وساود داود", lat: 31.3938, lng: 31.7856, icon: "💊", cat: "صيدليات", info: "صاحب المحل: مسعد مسعد محمد\nنوع النشاط: صيدلية\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "مكتب هندسى — شريف مسعد إسماعيل", lat: 31.3940, lng: 31.7859, icon: "📐", cat: "خدمات", info: "صاحب المحل: يوسف إبراهيم فرح خشبة\nنوع النشاط: مكتبة هندسى\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "قطير وبيتزا كوكب الشرق", lat: 31.3936, lng: 31.7853, icon: "🍕", cat: "مطاعم", info: "صاحب المحل: حسين إبراهيم الشامى\nنوع النشاط: قطير وبيتزا\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "مطعم — كمال حسن محمد", lat: 31.3934, lng: 31.7851, icon: "🍽️", cat: "مطاعم", info: "صاحب المحل: كمال حسن محمد\nنوع النشاط: مطعم مراتب\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "شركة توفير أكازيون", lat: 31.3947, lng: 31.7868, icon: "🏬", cat: "تجارة متنوعة", info: "صاحب المحل: محمود ادريس سيد\nنوع النشاط: شركة توفير أكازيون\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "سوبر ماركت زراقى", lat: 31.3943, lng: 31.7864, icon: "🛒", cat: "تجارة غذائية", info: "صاحب المحل: أشرف محمد ربيع الزراقى\nنوع النشاط: سوبر ماركت\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "كافتريا الهنا", lat: 31.3939, lng: 31.7857, icon: "☕", cat: "كافيهات", info: "صاحب المحل: محمد محمود النجيرى\nنوع النشاط: كافتريا الهنا\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "مطعم الزهراء", lat: 31.3937, lng: 31.7854, icon: "🍽️", cat: "مطاعم", info: "صاحب المحل: حمادة السيد عبد القادر محمد\nنوع النشاط: مطعم الزهراء\nالحالة: تم السداد ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+];
+
+// ── طبقة 6: مبادرة قريتنا ملونة ──
+const coloredVillageData = [
+  { name: "تلوين صناديق القمامة — الترعة الشرقاوية", lat: 31.3936, lng: 31.7854, icon: "🎨", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين صناديق القمامة\nالموقع: طريق الترعة الشرقاوية\nالحالة: منجزة ✓", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "تلوين صناديق القمامة — ش الوحدة المحلية", lat: 31.3941, lng: 31.7861, icon: "🎨", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين صناديق القمامة\nالموقع: شارع الوحدة المحلية\nالحالة: منجزة ✓", street: "شارع الوحدة المحلية", status: "done" },
+  { name: "تلوين أكشاك التليفون — ش القوس", lat: 31.3955, lng: 31.7876, icon: "📞", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين أكشاك التليفون\nالموقع: شارع القوس\nالحالة: منجزة ✓", street: "شارع القوس", status: "done" },
+  { name: "تلوين أكشاك التليفون — مركز القرية", lat: 31.3943, lng: 31.7865, icon: "📞", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين أكشاك التليفون\nالموقع: مركز القرية\nالحالة: منجزة ✓", street: "مركز القرية", status: "done" },
+  { name: "تلوين أكشاك الكهرباء — ش شركة الكهرباء", lat: 31.3966, lng: 31.7901, icon: "⚡", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين أكشاك الكهرباء\nالموقع: شارع شركة الكهرباء\nالحالة: منجزة ✓", street: "شارع شركة الكهرباء", status: "done" },
+  { name: "تلوين أكشاك الكهرباء — ش الوحدة الصحية", lat: 31.3921, lng: 31.7832, icon: "⚡", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين أكشاك الكهرباء\nالموقع: شارع الوحدة الصحية\nالحالة: منجزة ✓", street: "شارع الوحدة الصحية", status: "done" },
+  { name: "تلوين صناديق القمامة — عزبة الصعيدى", lat: 31.3898, lng: 31.7813, icon: "🎨", cat: "مبادرة قريتنا ملونة", info: "النشاط: تلوين صناديق القمامة\nالموقع: عزبة الصعيدى\nالحالة: منجزة ✓", street: "عزبة الصعيدى", status: "done" },
+];
+
+// ── طبقة 7: مواقف السيارات والخدمات ──
+const parkingData = [
+  { name: "موقف السيارات — حدود الشعراء وعزب النهضة", lat: 31.3880, lng: 31.7790, icon: "🅿️", cat: "موقف سيارات", info: "موقع: عند حدود قرية الشعراء وقرية عزب النهضة\nالخدمة: موقف للسيارات العامة والخاصة\nالحالة: قائم", street: "الحد بين الشعراء وعزب النهضة", status: "done" },
+  { name: "بنزينة مؤمن — مدخل قرية الشعراء", lat: 31.3870, lng: 31.7780, icon: "⛽", cat: "محطة وقود", info: "الاسم: بنزينة مؤمن\nالموقع: مدخل قرية الشعراء\nالخدمة: محطة وقود — بنزين وسولار\nالحالة: تعمل", street: "مدخل قرية الشعراء", status: "done" },
+];
+
+// ── طبقة 8: معارض الموبيليا ──
+const furnitureData = [
+  { name: "معرض موبيليا (1) — الترعة الشرقاوية", lat: 31.3930, lng: 31.7848, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: طريق الترعة الشرقاوية", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "معرض موبيليا (2) — الترعة الشرقاوية", lat: 31.3932, lng: 31.7850, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: طريق الترعة الشرقاوية", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "معرض موبيليا (3) — الترعة الشرقاوية", lat: 31.3934, lng: 31.7852, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: طريق الترعة الشرقاوية", street: "طريق الترعة الشرقاوية", status: "done" },
+  { name: "معرض موبيليا (4) — ش القوس", lat: 31.3958, lng: 31.7878, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع القوس", street: "شارع القوس", status: "done" },
+  { name: "معرض موبيليا (5) — ش القوس", lat: 31.3960, lng: 31.7880, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع القوس", street: "شارع القوس", status: "done" },
+  { name: "معرض موبيليا (6) — ش القوس", lat: 31.3962, lng: 31.7882, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع القوس", street: "شارع القوس", status: "done" },
+  { name: "معرض موبيليا (7) — ش الوحدة المحلية", lat: 31.3938, lng: 31.7856, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الوحدة المحلية", street: "شارع الوحدة المحلية", status: "done" },
+  { name: "معرض موبيليا (8) — ش الوحدة المحلية", lat: 31.3940, lng: 31.7858, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الوحدة المحلية", street: "شارع الوحدة المحلية", status: "done" },
+  { name: "معرض موبيليا (9) — عزبة الصعيدى", lat: 31.3896, lng: 31.7808, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: عزبة الصعيدى", street: "عزبة الصعيدى", status: "done" },
+  { name: "معرض موبيليا (10) — عزبة الصعيدى", lat: 31.3894, lng: 31.7806, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: عزبة الصعيدى", street: "عزبة الصعيدى", status: "done" },
+  { name: "معرض موبيليا (11) — منطقة اللبان", lat: 31.3952, lng: 31.7802, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: منطقة اللبان", street: "منطقة اللبان", status: "done" },
+  { name: "معرض موبيليا (12) — منطقة اللبان", lat: 31.3954, lng: 31.7804, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: منطقة اللبان", street: "منطقة اللبان", status: "done" },
+  { name: "معرض موبيليا (13) — ش الكحال", lat: 31.3942, lng: 31.7872, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الكحال", street: "شارع الكحال", status: "done" },
+  { name: "معرض موبيليا (14) — ش الكحال", lat: 31.3944, lng: 31.7874, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الكحال", street: "شارع الكحال", status: "done" },
+  { name: "معرض موبيليا (15) — غيط أبوسنة", lat: 31.3906, lng: 31.7812, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: غيط أبوسنة", street: "غيط أبوسنة", status: "done" },
+  { name: "معرض موبيليا (16) — غيط أبوسنة", lat: 31.3908, lng: 31.7814, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: غيط أبوسنة", street: "غيط أبوسنة", status: "done" },
+  { name: "معرض موبيليا (17) — ش الشيخ خضر", lat: 31.3968, lng: 31.7906, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الشيخ خضر", street: "شارع الشيخ خضر", status: "done" },
+  { name: "معرض موبيليا (18) — ش الشيخ خضر", lat: 31.3970, lng: 31.7908, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الشيخ خضر", street: "شارع الشيخ خضر", status: "done" },
+  { name: "معرض موبيليا (19) — مركز القرية", lat: 31.3935, lng: 31.7860, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: مركز القرية", street: "مركز القرية", status: "done" },
+  { name: "معرض موبيليا (20) — مركز القرية", lat: 31.3937, lng: 31.7862, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: مركز القرية", street: "مركز القرية", status: "done" },
+  { name: "معرض موبيليا (21) — ش التوسعى", lat: 31.3985, lng: 31.7920, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع التوسعى", street: "شارع التوسعى", status: "done" },
+  { name: "معرض موبيليا (22) — ش التوسعى", lat: 31.3987, lng: 31.7922, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع التوسعى", street: "شارع التوسعى", status: "done" },
+  { name: "معرض موبيليا (23) — ش التوسعى", lat: 31.3989, lng: 31.7924, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع التوسعى", street: "شارع التوسعى", status: "done" },
+  { name: "معرض موبيليا (24) — الحد الشمالى", lat: 31.4000, lng: 31.7870, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: الحد الشمالى للقرية", street: "الحد الشمالى", status: "done" },
+  { name: "معرض موبيليا (25) — الحد الشمالى", lat: 31.4002, lng: 31.7872, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: الحد الشمالى للقرية", street: "الحد الشمالى", status: "done" },
+  { name: "معرض موبيليا (26) — زينب هلم", lat: 31.3910, lng: 31.7840, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: عزبة زينب هلم", street: "عزبة زينب هلم", status: "done" },
+  { name: "معرض موبيليا (27) — زينب هلم", lat: 31.3912, lng: 31.7842, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: عزبة زينب هلم", street: "عزبة زينب هلم", status: "done" },
+  { name: "معرض موبيليا (28) — ش المجزر", lat: 31.3920, lng: 31.7844, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع المجزر", street: "شارع المجزر", status: "done" },
+  { name: "معرض موبيليا (29) — ش المجزر", lat: 31.3922, lng: 31.7846, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع المجزر", street: "شارع المجزر", status: "done" },
+  { name: "معرض موبيليا (30) — قناة العنانية", lat: 31.3975, lng: 31.7917, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: قناة العنانية", street: "قناة العنانية", status: "done" },
+  { name: "معرض موبيليا (31) — قناة العنانية", lat: 31.3977, lng: 31.7919, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: قناة العنانية", street: "قناة العنانية", status: "done" },
+  { name: "معرض موبيليا (32) — ش النادى", lat: 31.3976, lng: 31.7912, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع النادى الرياضى", street: "شارع النادى", status: "done" },
+  { name: "معرض موبيليا (33) — ش النادى", lat: 31.3978, lng: 31.7914, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع النادى الرياضى", street: "شارع النادى", status: "done" },
+  { name: "معرض موبيليا (34) — غيط حجى", lat: 31.3903, lng: 31.7818, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: غيط حجى", street: "غيط حجى", status: "done" },
+  { name: "معرض موبيليا (35) — غيط حجى", lat: 31.3905, lng: 31.7820, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: غيط حجى", street: "غيط حجى", status: "done" },
+  { name: "معرض موبيليا (36) — مسجد المعز", lat: 31.3933, lng: 31.7858, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: بجوار مسجد المعز", street: "مسجد المعز", status: "done" },
+  { name: "معرض موبيليا (37) — مسجد المعز", lat: 31.3931, lng: 31.7856, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: بجوار مسجد المعز", street: "مسجد المعز", status: "done" },
+  { name: "معرض موبيليا (38) — ش الإعدادية بنات", lat: 31.3957, lng: 31.7868, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الإعدادية بنات", street: "شارع الإعدادية بنات", status: "done" },
+  { name: "معرض موبيليا (39) — ش الإعدادية بنات", lat: 31.3959, lng: 31.7870, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: شارع الإعدادية بنات", street: "شارع الإعدادية بنات", status: "done" },
+  { name: "معرض موبيليا (40) — منطقة متنوعة بالقرية", lat: 31.3948, lng: 31.7885, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: منطقة متنوعة بالقرية", street: "القرية", status: "done" },
+  { name: "معرض موبيليا (41) — منطقة متنوعة بالقرية", lat: 31.3950, lng: 31.7887, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: منطقة متنوعة بالقرية", street: "القرية", status: "done" },
+  { name: "معرض موبيليا (42) — منطقة متنوعة بالقرية", lat: 31.3952, lng: 31.7889, icon: "🛋️", cat: "معرض موبيليا", info: "نوع النشاط: معرض موبيليا وأثاث\nالموقع: منطقة متنوعة بالقرية", street: "القرية", status: "done" },
+];
+
+// ══════════════════════════════════
+//   COLOR CONFIG
+// ══════════════════════════════════
+const COLORS = {
+  services: '#1a6b3c',
+  water: '#1565c0',
+  land: '#c8973a',
+  green: '#2e7d32',
+  commerce: '#c62828',
+  sewerageNew: '#00838f',
+  coloredVillage: '#ad1457',
+  parking: '#4527a0',
+  furniture: '#e65100',
+};
+
+const STATUS_COLORS = {
+  done: '#1a6b3c',
+  active: '#e65100',
+  planned: '#1565c0',
+};
+
+// ══════════════════════════════════
+//   MAP INIT
+// ══════════════════════════════════
+const map = L.map('map', {
+  center: CENTER,
+  zoom: 14,
+  zoomControl: true,
+  attributionControl: false,
+});
+
+// Satellite + Labels tile
+L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=ar', {
+  maxZoom: 20,
+  subdomains: ['mt0','mt1','mt2','mt3'],
+}).addTo(map);
+
+L.control.attribution({ prefix: 'خريطة الشعراء التفاعلية © الوحدة المحلية بالشعراء — دمياط 2026' }).addTo(map);
+
+// ══════════════════════════════════
+//   MARKER FACTORY
+// ══════════════════════════════════
+function makeIcon(emoji, color, size = 36) {
+  return L.divIcon({
+    html: `<div class="custom-marker" style="width:${size}px;height:${size}px;background:${color};">${emoji}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2],
+    popupAnchor: [0, -size/2],
+    className: '',
+  });
+}
+
+function makePopup(item, color) {
+  const statusMap = { done: ['tag-done','✅ منجز'], active: ['tag-active','🔄 جارٍ'], planned: ['tag-planned','📋 مقترح'] };
+  const [tagClass, tagLabel] = statusMap[item.status] || statusMap.done;
+  const infoRows = item.info.split('\n').map(line => {
+    const [lbl, ...rest] = line.split(':');
+    if (rest.length) return `<div class="popup-row"><span class="lbl">${lbl.trim()}:</span><span class="val">${rest.join(':').trim()}</span></div>`;
+    return `<div class="popup-row"><span class="val">${line}</span></div>`;
+  }).join('');
+
+  return `
+    <div>
+      <div class="popup-header" style="background:${color}">
+        <div class="popup-icon-wrap">${item.icon}</div>
+        <div>
+          <div class="popup-title">${item.name}</div>
+          <div class="popup-cat">${item.cat}</div>
+        </div>
+      </div>
+      <div class="popup-body">
+        <div class="popup-row"><span class="lbl">الشارع:</span><span class="val">${item.street}</span></div>
+        ${infoRows}
+        <span class="popup-tag ${tagClass}">${tagLabel}</span>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════
+//   LAYER GROUPS
+// ══════════════════════════════════
+const layers = {
+  services: L.layerGroup(),
+  water: L.layerGroup(),
+  land: L.layerGroup(),
+  green: L.layerGroup(),
+  commerce: L.layerGroup(),
+  sewerageNew: L.layerGroup(),
+  coloredVillage: L.layerGroup(),
+  parking: L.layerGroup(),
+  furniture: L.layerGroup(),
+};
+
+function addMarkers(data, layerKey, color) {
+  data.forEach(item => {
+    const marker = L.marker([item.lat, item.lng], { icon: makeIcon(item.icon, color) });
+    marker.bindPopup(makePopup(item, color), { maxWidth: 290, className: '' });
+    marker.addTo(layers[layerKey]);
+  });
+}
+
+addMarkers(servicesData, 'services', COLORS.services);
+addMarkers(waterData, 'water', COLORS.water);
+addMarkers(landData, 'land', COLORS.land);
+addMarkers(greenData, 'green', COLORS.green);
+addMarkers(commerceData, 'commerce', COLORS.commerce);
+addMarkers(sewerageNewData, 'sewerageNew', COLORS.sewerageNew);
+addMarkers(coloredVillageData, 'coloredVillage', COLORS.coloredVillage);
+addMarkers(parkingData, 'parking', COLORS.parking);
+addMarkers(furnitureData, 'furniture', COLORS.furniture);
+
+// Add all layers initially
+Object.values(layers).forEach(l => l.addTo(map));
+
+// ══════════════════════════════════
+//   FILTER LOGIC
+// ══════════════════════════════════
+function filterLayer(key) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + key).classList.add('active');
+
+  if (key === 'all') {
+    Object.values(layers).forEach(l => map.addLayer(l));
+  } else {
+    Object.entries(layers).forEach(([k, l]) => {
+      if (k === key) map.addLayer(l);
+      else map.removeLayer(l);
+    });
+  }
+}
+
+// ══════════════════════════════════
+//   VILLAGE BOUNDARY (approximate)
+// ══════════════════════════════════
+const villageBoundary = L.polygon([
+  [31.405, 31.778], [31.405, 31.798],
+  [31.388, 31.798], [31.388, 31.778],
+], {
+  color: '#c8973a',
+  weight: 2.5,
+  opacity: 0.7,
+  fillColor: '#c8973a',
+  fillOpacity: 0.04,
+  dashArray: '8 5',
+}).addTo(map);
+
+villageBoundary.bindTooltip('قرية الشعراء — دمياط', {
+  permanent: true,
+  direction: 'center',
+  className: 'village-label',
+  offset: [0, 0],
+});
+
+// ══════════════════════════════════
+//   MAIN ROAD LINE (الترعة الشرقاوية)
+// ══════════════════════════════════
+L.polyline([
+  [31.388, 31.782], [31.395, 31.786], [31.402, 31.790],
+], {
+  color: '#fff176',
+  weight: 3,
+  opacity: 0.7,
+  dashArray: '6 4',
+}).addTo(map).bindTooltip('طريق الترعة الشرقاوية', { direction: 'top', className: 'road-label' });
+
+// ══════════════════════════════════
+//   HIDE LOADING
+// ══════════════════════════════════
+setTimeout(() => {
+  const loading = document.getElementById('loading');
+  loading.style.opacity = '0';
+  setTimeout(() => loading.remove(), 500);
+}, 1200);
+
+</script>
+
+<style>
+/* Village label tooltip */
+.village-label {
+  background: rgba(13,31,21,0.85) !important;
+  border: 1.5px solid var(--gold) !important;
+  color: var(--gold-light) !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  padding: 4px 10px !important;
+  box-shadow: none !important;
+}
+.village-label::before { display: none !important; }
+.road-label {
+  background: rgba(255,241,118,0.9) !important;
+  border: none !important;
+  color: #333 !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+}
+</style>
+
+</body>
+</html>
